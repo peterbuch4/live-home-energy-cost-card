@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0 — Initial public version
+
+- Live electricity cost gauge with flexible power and tariff inputs.
+- Fixed, peak/off-peak and sensor-based pricing; optional next tariff countdown.
+- Historical costs, budget, payment comparison, running-cost graph and solar export sections.
+- Seven colour presets, supplier and card names, custom colours and six currencies.
+- Visual configuration editor, collapsible sections and optional local section memory.
+- Public installation documentation, screenshots, MIT licence and HACS validation.
+
+Based on the tested 0.1.4 card; no runtime behaviour was changed for this version.
+
 ## 0.1.4 — Private test
 
 - Optional next tariff sensor and automatic countdown.

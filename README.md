@@ -2,7 +2,17 @@
 
 A supplier-independent Home Assistant dashboard card for monitoring the cost of electricity as you use it.
 
-**Private test version 0.1.4.** This project is not released publicly or submitted to HACS yet.
+**Works with compatible Home Assistant power and tariff sensors, regardless of your energy supplier.** No supplier-specific integration is required. The card does not fetch tariffs or account balances from suppliers directly.
+
+## Screenshots
+
+![Octopus Energy, British Gas and EDF Energy themes](screenshots-uk-suppliers.jpg)
+
+![OVO Energy, ScottishPower and the expanded E.ON Next view](screenshots-more-themes.jpg)
+
+![Example US dollar, Australian dollar and Canadian dollar configurations](screenshots-international.jpg)
+
+The screenshots use illustrative data and are not official supplier tariffs. International examples show live pricing; historical totals are blank until compatible cost sensors in the selected currency are configured. GBP, EUR, USD, AUD, CAD and NZD are supported.
 
 ## Features
 
@@ -17,9 +27,18 @@ A supplier-independent Home Assistant dashboard card for monitoring the cost of 
 - Configurable expanded, collapsed and hidden sections. Optional browser-local section memory.
 - Visual configuration editor; no required supplier-specific integration.
 
-## Manual installation (testing)
+## Install with HACS (custom repository)
 
-1. Copy `live-home-energy-cost-card.js` into the Home Assistant configuration directory's `www` folder.
+1. Open HACS in Home Assistant, then open its three-dot menu and choose **Custom repositories**.
+2. Add `https://github.com/peterbuch4/live-home-energy-cost-card` and select **Dashboard** (called Plugin in older versions).
+3. Search for **Live Home Energy Cost Card** and download it.
+4. Refresh the browser, add the card to a dashboard, and configure your power sensor and tariff using the visual editor.
+
+Available as a custom repository; default HACS inclusion is a separate approval process.
+
+## Manual installation
+
+1. Download `live-home-energy-cost-card.js` from the [releases page](https://github.com/peterbuch4/live-home-energy-cost-card/releases) (or the repository root) and copy it into the Home Assistant configuration directory's `www` folder.
 2. In **Settings → Dashboards → Resources**, register `/local/live-home-energy-cost-card.js` as a JavaScript module.
 3. Refresh the browser and add **Live Home Energy Cost** using the card picker or manual YAML editor.
 4. Choose your electricity power sensor and tariff configuration in the visual editor.
@@ -49,6 +68,10 @@ The monthly payment forecast uses a simple calendar-month daily average. It comp
 
 ## Development status
 
-Tested with simulated energy sensors in Home Assistant, including the visual editor, supplier themes, section expand/collapse, browser refresh persistence, iPhone scrolling, recorded-history graph and next tariff countdown. Testing with live installations and final release documentation remain outstanding. No public release has been created.
+Tested with simulated energy sensors in Home Assistant, including the visual editor, supplier themes, section expand/collapse, browser refresh persistence, iPhone scrolling, recorded-history graph and next tariff countdown. Feedback from live installations and different countries is welcome. Please report issues with your Home Assistant version, card version, sensor units and a redacted card configuration; never include credentials or personal data.
 
 This is an independent community project and is not affiliated with any energy supplier or Home Assistant. Supplier names are used for identification; colour presets are not official branding.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).

@@ -1,4 +1,4 @@
-/* Live Home Energy Cost Card - private test version 0.1.4 */
+/* Live Home Energy Cost Card - version 1.0.0 */
 (() => {
 'use strict';
 const TAG='live-home-energy-cost-card';
