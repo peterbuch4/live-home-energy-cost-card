@@ -4,6 +4,8 @@ A supplier-independent Home Assistant dashboard card for monitoring the cost of 
 
 **Works with compatible Home Assistant power and tariff sensors, regardless of your energy supplier.** No supplier-specific integration is required. The card does not fetch tariffs or account balances from suppliers directly.
 
+[Buy Me a Coffee](https://buymeacoffee.com/peterbuch4)
+
 ## Screenshots
 
 ![Octopus Energy, British Gas and EDF Energy themes](screenshots-uk-suppliers.jpg)
@@ -27,9 +29,15 @@ The screenshots use illustrative data and are not official supplier tariffs. Int
 - Configurable expanded, collapsed and hidden sections. Optional browser-local section memory.
 - Visual configuration editor; no required supplier-specific integration.
 
-## Install from Marketplace (formerly HACS) — recommended
+## Find a sensor in the visual editor
 
-1. Open **Settings → Marketplace** in Home Assistant (HACS on older installations).
+Type part of a name or entity ID in the search box above any sensor list. Results update as you type. Try `next_rate` or combine words such as `import next rate`. Your current selection stays visible until you choose a replacement or clear it.
+
+For a tariff countdown, choose the next **import** rate for the same meter as your current rate. The editor labels import and export when the sensor provides that information. Unknown and unavailable sensors appear last. Clear the search to see the full list again.
+
+## Install from Marketplace
+
+1. Open **Settings → Marketplace** in Home Assistant.
 2. Search for **Live Home Energy Cost Card** and download it.
 3. Refresh the browser, add the card to a dashboard, and configure your power sensor and tariff using the visual editor.
 

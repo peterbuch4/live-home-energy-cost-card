@@ -1,4 +1,4 @@
-/* Live Home Energy Cost Card - version 1.0.0 */
+/* Live Home Energy Cost Card - version 1.1.0 */
 (() => {
 'use strict';
 const TAG='live-home-energy-cost-card';
@@ -163,4 +163,3 @@ if(!customElements.get(TAG+'-editor'))customElements.define(TAG+'-editor',Energy
 window.customCards=window.customCards||[];
 if(!window.customCards.some(x=>x.type===TAG))window.customCards.push({type:TAG,name:'Live Home Energy Cost',description:'Live cost gauge, tariff, payment overview and configurable energy sections',preview:true});
 })();
-
