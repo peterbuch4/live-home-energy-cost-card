@@ -95,22 +95,66 @@ class EnergyCard extends HTMLElement{
 const CSS=`
 :host{display:block;min-width:0;font-family:var(--primary-font-family,system-ui,sans-serif);color:white}*{box-sizing:border-box}ha-card{background:var(--bg);color:white;overflow:hidden;border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:18px;box-shadow:none}.wrap{padding:14px;display:flex;flex-direction:column;gap:12px}header{display:flex;align-items:center;gap:8px}header strong{font-size:17px;line-height:1.2;flex:1}ha-icon{color:var(--accent);--mdc-icon-size:18px;flex:none}.status{color:#86efac;border:1px solid #4ade8040;border-radius:20px;padding:3px 7px;font-size:11px;white-space:nowrap}.supplier{color:var(--accent);font-size:13px;font-weight:600}.hero{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:center;gap:8px}.hero svg{width:100%;display:block}svg text{text-anchor:middle;font-family:inherit}.glabel{fill:#ffffffa0;font-size:11px}.gcost{fill:white;font-weight:750}.gpower{fill:var(--accent);font-size:17px}.metrics{display:grid;gap:8px}.metrics .tile{padding:0;background:none;border:0}.metrics small,.muted,.note{color:#ffffffa8;font-size:11px;line-height:1.4}.tile{min-width:0;border:1px solid #ffffff20;background:#ffffff08;padding:8px;border-radius:9px}.tile strong{font-size:clamp(13px,4vw,19px);display:block;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.metrics .tile strong{font-size:17px}.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}.actions{display:flex;justify-content:flex-end;gap:8px}.actions button{background:none;color:var(--accent);font-size:11px;padding:4px;border:0;cursor:pointer}.sections{display:grid;gap:5px}section{background:#ffffff08;border:1px solid #ffffff0b;border-radius:9px;min-width:0}.section-head{display:flex;align-items:center;gap:6px;width:100%;min-height:42px;background:none;border:0;padding:7px;color:white;text-align:left;cursor:pointer;font:inherit;font-size:12px}.section-head span{flex:1;min-width:0}.section-head small{font-size:10px;color:var(--accent);text-align:right;max-width:35%;overflow-wrap:anywhere}.section-body{padding:6px 10px 12px;display:grid;gap:9px}.line{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px}.line strong{text-align:right}.bar{height:8px;border-radius:9px;overflow:hidden;background:#ffffff20}.bar span{display:block;height:100%;border-radius:9px}.positive{color:#4ade80}.negative{color:#f87171}.chart{width:100%;display:block}.chart text{text-anchor:start;font-size:9px;fill:#ffffff90}.chart text:last-child{text-anchor:end}button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media(max-width:360px){.wrap{padding:10px}.hero{gap:0}.section-head small{font-size:9px}.metrics .tile strong{font-size:14px}}`;
 class EnergyEditor extends HTMLElement{
- constructor(){super();this.attachShadow({mode:'open'});this._optionsKey='';}
+ constructor(){super();this.attachShadow({mode:'open'});}
  setConfig(config){const key=JSON.stringify(config);if(key===this._rawKey)return;this._rawKey=key;this._config=merge(config);this._render();}
- set hass(h){this._hass=h;const key=Object.keys(h?.states||{}).sort().join('|');if(key!==this._optionsKey){this._optionsKey=key;this._render();}}
+ set hass(h){
+  this._hass=h;
+  const ids=Object.keys(h?.states||{}).join('|');
+  if(ids!==this._ids){
+   this._ids=ids;
+   this.shadowRoot.querySelectorAll('.picker').forEach(box=>box.refresh());
+  }
+ }
  _render(){if(!this._config)return;const c=this._config;const open=new Set([...this.shadowRoot.querySelectorAll('details[open]')].map(x=>x.dataset.group));const initial=!this.shadowRoot.querySelector('details');
  const opt=(v,l,selected)=>'<option value="'+esc(v)+'"'+(String(v)===String(selected)?' selected':'')+'>'+esc(l)+'</option>';
  const select=(key,label,choices)=>'<label>'+esc(label)+'<select data-key="'+key+'">'+choices.map(([v,l])=>opt(v,l,c[key])).join('')+'</select></label>';
  const input=(key,label,type='text',extra='')=>'<label>'+esc(label)+'<input data-key="'+key+'" type="'+type+'" value="'+esc(c[key]??'')+'" '+extra+'></label>';
  const check=(key,label)=>'<label class="check"><input data-key="'+key+'" type="checkbox" '+(c[key]?'checked':'')+'> '+esc(label)+'</label>';
- const entity=(key,label,kind='all')=>{const states=this._hass?.states||{};let ids=Object.keys(states).filter(id=>/^(sensor|input_number|number)\./.test(id)).filter(id=>{const a=states[id]?.attributes||{},u=String(a.unit_of_measurement||'').toLowerCase();return kind==='power'?a.device_class==='power'||['w','kw','mw'].includes(u)||id===c[key]:true;}).sort((a,b)=>String(states[a].attributes?.friendly_name||a).localeCompare(String(states[b].attributes?.friendly_name||b)));if(c[key]&&!ids.includes(c[key]))ids.unshift(c[key]);return '<label>'+esc(label)+'<select data-key="'+key+'">'+opt('','Not selected',c[key]||'')+ids.map(id=>opt(id,(states[id]?.attributes?.friendly_name||id)+' ('+id+')',c[key])).join('')+'</select></label>';};
+ const entity=(key,label,kind='all')=>{
+  const id=c[key]||'';
+  return '<div class="picker" data-kind="'+kind+'"><label for="find-'+key+'">'+esc(label)+'</label>'+
+   '<input type="search" id="find-'+key+'" placeholder="Search by name or entity ID" autocomplete="off" spellcheck="false">'+
+   '<select aria-label="'+esc(label)+'" data-key="'+key+'">'+opt('','Not selected',id)+(id?opt(id,id,id):'')+'</select></div>';
+ };
  const group=(id,title,body)=>'<details data-group="'+id+'" '+(open.has(id)||(initial&&id==='basics')?'open':'')+'><summary>'+esc(title)+'</summary><div class="group">'+body+'</div></details>';
  const groups=group('basics','Live power and appearance',input('title','Card title')+select('supplier','Energy supplier',Object.keys(THEMES).map(s=>[s,s]))+(c.supplier==='Other / International'?input('custom_supplier_name','Custom supplier name','text','maxlength="80" placeholder="e.g. Aussie Power Inc"'):'')+select('theme','Colour theme',[['supplier','Automatic supplier colours'],...Object.entries(PRESETS).map(([key,preset])=>[key,preset.label]),['custom','Custom colours']])+(c.theme==='custom'?input('accent','Accent (hex)','color')+input('background','Background (hex)','color'):'')+select('currency','Currency',['GBP','EUR','USD','AUD','CAD','NZD'].map(x=>[x,x]))+entity('power_entity','Live electricity power sensor','power')+select('power_unit','Power unit',[['auto','Detect sensor unit'],['w','Watts'],['kw','Kilowatts'],['mw','Megawatts']])+select('power_direction','Grid import sign',[['positive','Positive values = import'],['negative','Negative values = import']])+input('gauge_max','Gauge maximum (minor units/hr)','number','min="1" step="1"')+check('traffic_colors','Traffic-light gauge colours')+check('show_supplier','Show supplier')+check('show_summary','Show today / yesterday / month')+check('remember_sections','Remember expanded sections after refresh'))
  +group('tariff','Tariff and standing charge',select('rate_mode','Tariff type',[['fixed','Manual fixed rate'],['dual','Manual peak/off-peak'],['sensor','Automatic tariff sensor']])+(c.rate_mode==='sensor'?entity('rate_entity','Current tariff sensor')+select('rate_unit','Rate sensor units',[['major','Major currency per kWh (e.g. £0.27)'],['minor','Minor currency per kWh (e.g. 27p)']])+entity('next_rate_entity','Optional next tariff rate sensor (same units)')+(c.next_rate_entity?input('next_rate_start_attribute','Next-rate start attribute (default: start)')+entity('next_rate_time_entity','Optional separate next-change timestamp sensor'):''):input('rate','Fixed / peak rate (minor units/kWh)','number','step="0.001"')+(c.rate_mode==='dual'?input('offpeak_rate','Off-peak rate (minor units/kWh)','number','step="0.001"')+input('offpeak_start','Off-peak starts','time')+input('offpeak_end','Off-peak ends','time'):''))+input('standing_charge','Daily standing charge (minor units)','number','min="0" step="0.01"'))
  +group('costs','Recorded costs and graph',entity('today_cost_entity','Today total cost (including standing charge if applicable)')+entity('yesterday_cost_entity','Yesterday total cost')+entity('week_cost_entity','Current week total cost')+entity('month_cost_entity','Current month total cost')+entity('year_cost_entity','Current year total cost')+entity('today_usage_cost_entity','Today electricity usage cost (excluding standing charge)')+entity('graph_entity','Recorded live cost/hour sensor')+select('graph_unit','Graph sensor currency units',[['minor','Minor currency per hour'],['major','Major currency per hour']]))
  +group('money','Payments, budget and solar',input('direct_debit','Direct debit amount (major currency)','number','min="0" step="0.01"')+entity('direct_debit_entity','Optional direct debit sensor (overrides amount)')+select('payment_day','Monthly payment day',[['','Not set'],...Array.from({length:31},(_,i)=>[i+1,String(i+1)])])+input('budget','Monthly budget (major currency)','number','min="0" step="0.01"')+entity('today_export_entity','Today export income')+entity('month_export_entity','Current month export income')+check('payment_net_export','Subtract export from payment comparison'))
  +group('sections','Visible sections',Object.entries(SECTIONS).map(([id,label])=>'<label>'+esc(label)+'<select data-section="'+id+'">'+[['collapsed','Collapsed'],['expanded','Expanded'],['hidden','Hidden']].map(([v,l])=>opt(v,l,c.sections[id])).join('')+'</select></label>').join(''));
- this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--primary-text-color)}details{border:1px solid var(--divider-color,#8885);border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:600;padding:12px}.group{padding:4px 12px 12px;display:grid;gap:10px}label{display:grid;gap:4px;font-size:13px}input,select{display:block;width:100%;box-sizing:border-box;min-width:0;padding:9px;border:1px solid var(--divider-color,#8885);border-radius:6px;background:var(--card-background-color,var(--primary-background-color));color:var(--primary-text-color);font:inherit}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.note{font-size:12px;color:var(--secondary-text-color);padding:8px 0}</style><div class="note">Choose real sensors. Optional cost fields stay blank until configured.</div>'+groups;
+ this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--primary-text-color)}details{border:1px solid var(--divider-color,#8885);border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:600;padding:12px}.picker{display:grid;gap:4px;min-width:0}.group{grid-template-columns:minmax(0,1fr);padding:4px 12px 12px;display:grid;gap:10px}label{display:grid;gap:4px;font-size:13px}input,select{display:block;width:100%;box-sizing:border-box;min-width:0;padding:9px;border:1px solid var(--divider-color,#8885);border-radius:6px;background:var(--card-background-color,var(--primary-background-color));color:var(--primary-text-color);font:inherit}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.note{font-size:12px;color:var(--secondary-text-color);padding:8px 0}</style><div class="note">Choose real sensors. Optional cost fields stay blank until configured.</div>'+groups;
+ this.shadowRoot.querySelectorAll('.picker').forEach(box=>{
+  const search=box.querySelector('input'), selectEl=box.querySelector('select');
+  const refresh=()=>{
+   const current=this._config[selectEl.dataset.key]||'';
+   const states=this._hass?.states||{};
+   const terms=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+   const rows=[];
+   for(const id of new Set([...Object.keys(states),...(current?[current]:[])])){
+    const state=states[id], a=state?.attributes||{}, unit=String(a.unit_of_measurement||'');
+    if(id!==current){
+     if(!/^(sensor|input_number|number)\./.test(id))continue;
+     if(box.dataset.kind==='power'&&a.device_class!=='power'&&!/^(w|kw|mw)$/i.test(unit))continue;
+    }
+    const status=!state||state.state==='unavailable'?'Unavailable':state.state==='unknown'?'Unknown':'';
+    const direction=a.is_export===true?'Export':a.is_export===false?'Import':'';
+    const name=String(a.friendly_name||id);
+    const label=[status,direction,name,unit,name===id?'':id].filter(Boolean).join(' — ');
+    const haystack=label.toLowerCase();
+    if(id===current||terms.every(t=>haystack.includes(t)))rows.push({id,label,name,status});
+   }
+   rows.sort((a,b)=>Number(!!a.status)-Number(!!b.status)||a.name.localeCompare(b.name));
+   const count=rows.filter(r=>r.id!==current).length;
+   selectEl.innerHTML=opt('',current?'None (clear selection)':count?'Select an entity…':'No matches',current)+
+    rows.map(r=>opt(r.id,r.label,current)).join('');
+   selectEl.size=terms.length?Math.min(6,Math.max(2,rows.length+1)):1;
+  };
+  box.refresh=refresh;
+  search.addEventListener('input',refresh);
+  search.addEventListener('focus',refresh);
+  selectEl.addEventListener('change',()=>{search.value='';selectEl.size=1;queueMicrotask(refresh);});
+  refresh();
+ });
  this.shadowRoot.querySelectorAll('[data-key],[data-section]').forEach(el=>el.addEventListener('change',()=>{const key=el.dataset.key;let value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?undefined:Number(el.value)):el.value;const next={...this._config,sections:{...this._config.sections}};if(el.dataset.section)next.sections[el.dataset.section]=el.value;else if(value===undefined||value==='')delete next[key];else next[key]=value;this._config=merge(next);this._rawKey=JSON.stringify(next);this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:next},bubbles:true,composed:true}));if(['rate_mode','theme','supplier','next_rate_entity'].includes(key))this._render();}));
  }
 }
@@ -119,3 +163,4 @@ if(!customElements.get(TAG+'-editor'))customElements.define(TAG+'-editor',Energy
 window.customCards=window.customCards||[];
 if(!window.customCards.some(x=>x.type===TAG))window.customCards.push({type:TAG,name:'Live Home Energy Cost',description:'Live cost gauge, tariff, payment overview and configurable energy sections',preview:true});
 })();
+
