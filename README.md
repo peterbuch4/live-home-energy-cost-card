@@ -27,14 +27,15 @@ The screenshots use illustrative data and are not official supplier tariffs. Int
 - Configurable expanded, collapsed and hidden sections. Optional browser-local section memory.
 - Visual configuration editor; no required supplier-specific integration.
 
-## Install with HACS (custom repository)
+## Install from Marketplace (formerly HACS) — recommended
 
-1. Open HACS in Home Assistant, then open its three-dot menu and choose **Custom repositories**.
-2. Add `https://github.com/peterbuch4/live-home-energy-cost-card` and select **Dashboard** (called Plugin in older versions).
-3. Search for **Live Home Energy Cost Card** and download it.
-4. Refresh the browser, add the card to a dashboard, and configure your power sensor and tariff using the visual editor.
+1. Open **Settings → Marketplace** in Home Assistant (HACS on older installations).
+2. Search for **Live Home Energy Cost Card** and download it.
+3. Refresh the browser, add the card to a dashboard, and configure your power sensor and tariff using the visual editor.
 
-Available as a custom repository; default HACS inclusion is a separate approval process.
+No custom repository is required: the card is included in the default Marketplace catalogue.
+
+If the card does not appear yet, allow time for the Marketplace catalogue to refresh, or open **Custom repositories** and add `https://github.com/peterbuch4/live-home-energy-cost-card` as a **Dashboard** repository (Plugin in older versions).
 
 ## Manual installation
 
