@@ -31,9 +31,9 @@ The screenshots use illustrative data and are not official supplier tariffs. Int
 
 ## Find a sensor in the visual editor
 
-Type part of a name or entity ID in the search box above any sensor list. Results update as you type. Try `next_rate` or combine words such as `import next rate`. Your current selection stays visible until you choose a replacement or clear it.
+Click an entity field to open its searchable list. Type part of a name or entity ID, then click the matching result to apply it. Results update as you type. The list shows up to 60 matches; search to narrow it further. Try `next_rate` or combine words such as `import next rate`. Your current selection stays visible until you choose a replacement or clear it.
 
-For a tariff countdown, choose the next **import** rate for the same meter as your current rate. The editor labels import and export when the sensor provides that information. Unknown and unavailable sensors appear last. Clear the search to see the full list again.
+For a tariff countdown, choose the next **import** rate for the same meter as your current rate. The editor labels import and export when the sensor provides that information. Unknown and unavailable sensors appear after available ones (except the current selection). Use **Clear selection** to remove an optional entity.
 
 ## Install from Marketplace
 

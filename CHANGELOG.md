@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 — Visual editor entity selection fix
+
+- Reworked entity fields into searchable, clickable lists that apply the chosen entity directly.
+- Shows entity names, IDs and units, keeps the selected entity visible and supports clearing selections.
+- No changes to the card type, existing YAML configuration or cost calculations.
+
+## 1.1.0 — Searchable sensor lists
+
+- Added searchable sensor lists and documented Marketplace installation.
+
 ## 1.0.0 — Initial public version
 
 - Live electricity cost gauge with flexible power and tariff inputs.
