@@ -1,4 +1,4 @@
-/* Live Home Energy Cost Card - version 1.1.0 */
+/* Live Home Energy Cost Card - version 1.1.1 */
 (() => {
 'use strict';
 const TAG='live-home-energy-cost-card';
@@ -102,7 +102,7 @@ class EnergyEditor extends HTMLElement{
   const ids=Object.keys(h?.states||{}).join('|');
   if(ids!==this._ids){
    this._ids=ids;
-   this.shadowRoot.querySelectorAll('.picker').forEach(box=>box.refresh());
+   this.shadowRoot.querySelectorAll('.picker').forEach(box=>box.refresh?.());
   }
  }
  _render(){if(!this._config)return;const c=this._config;const open=new Set([...this.shadowRoot.querySelectorAll('details[open]')].map(x=>x.dataset.group));const initial=!this.shadowRoot.querySelector('details');
@@ -110,28 +110,32 @@ class EnergyEditor extends HTMLElement{
  const select=(key,label,choices)=>'<label>'+esc(label)+'<select data-key="'+key+'">'+choices.map(([v,l])=>opt(v,l,c[key])).join('')+'</select></label>';
  const input=(key,label,type='text',extra='')=>'<label>'+esc(label)+'<input data-key="'+key+'" type="'+type+'" value="'+esc(c[key]??'')+'" '+extra+'></label>';
  const check=(key,label)=>'<label class="check"><input data-key="'+key+'" type="checkbox" '+(c[key]?'checked':'')+'> '+esc(label)+'</label>';
- const entity=(key,label,kind='all')=>{
-  const id=c[key]||'';
-  return '<div class="picker" data-kind="'+kind+'"><label for="find-'+key+'">'+esc(label)+'</label>'+
-   '<input type="search" id="find-'+key+'" placeholder="Search by name or entity ID" autocomplete="off" spellcheck="false">'+
-   '<select aria-label="'+esc(label)+'" data-key="'+key+'">'+opt('','Not selected',id)+(id?opt(id,id,id):'')+'</select></div>';
- };
+ const entity=(key,label,kind='all')=>
+  '<div class="picker" data-kind="'+kind+'" data-entity-key="'+key+'"><label id="label-'+key+'">'+esc(label)+'</label>'+
+  '<button type="button" class="entity-toggle" aria-labelledby="label-'+key+' selected-'+key+'" aria-expanded="false" aria-controls="panel-'+key+'"><span id="selected-'+key+'" class="entity-selected"></span><span aria-hidden="true">▾</span></button>'+
+  '<div class="entity-panel" id="panel-'+key+'" hidden><input type="search" aria-label="Search '+esc(label)+'" placeholder="Search by name or entity ID" autocomplete="off" spellcheck="false">'+
+  '<div class="entity-results" role="group" aria-label="Matching entities"></div><div class="entity-count" aria-live="polite"></div>'+
+  '<button type="button" class="entity-clear">Clear selection</button></div></div>';
  const group=(id,title,body)=>'<details data-group="'+id+'" '+(open.has(id)||(initial&&id==='basics')?'open':'')+'><summary>'+esc(title)+'</summary><div class="group">'+body+'</div></details>';
  const groups=group('basics','Live power and appearance',input('title','Card title')+select('supplier','Energy supplier',Object.keys(THEMES).map(s=>[s,s]))+(c.supplier==='Other / International'?input('custom_supplier_name','Custom supplier name','text','maxlength="80" placeholder="e.g. Aussie Power Inc"'):'')+select('theme','Colour theme',[['supplier','Automatic supplier colours'],...Object.entries(PRESETS).map(([key,preset])=>[key,preset.label]),['custom','Custom colours']])+(c.theme==='custom'?input('accent','Accent (hex)','color')+input('background','Background (hex)','color'):'')+select('currency','Currency',['GBP','EUR','USD','AUD','CAD','NZD'].map(x=>[x,x]))+entity('power_entity','Live electricity power sensor','power')+select('power_unit','Power unit',[['auto','Detect sensor unit'],['w','Watts'],['kw','Kilowatts'],['mw','Megawatts']])+select('power_direction','Grid import sign',[['positive','Positive values = import'],['negative','Negative values = import']])+input('gauge_max','Gauge maximum (minor units/hr)','number','min="1" step="1"')+check('traffic_colors','Traffic-light gauge colours')+check('show_supplier','Show supplier')+check('show_summary','Show today / yesterday / month')+check('remember_sections','Remember expanded sections after refresh'))
  +group('tariff','Tariff and standing charge',select('rate_mode','Tariff type',[['fixed','Manual fixed rate'],['dual','Manual peak/off-peak'],['sensor','Automatic tariff sensor']])+(c.rate_mode==='sensor'?entity('rate_entity','Current tariff sensor')+select('rate_unit','Rate sensor units',[['major','Major currency per kWh (e.g. £0.27)'],['minor','Minor currency per kWh (e.g. 27p)']])+entity('next_rate_entity','Optional next tariff rate sensor (same units)')+(c.next_rate_entity?input('next_rate_start_attribute','Next-rate start attribute (default: start)')+entity('next_rate_time_entity','Optional separate next-change timestamp sensor'):''):input('rate','Fixed / peak rate (minor units/kWh)','number','step="0.001"')+(c.rate_mode==='dual'?input('offpeak_rate','Off-peak rate (minor units/kWh)','number','step="0.001"')+input('offpeak_start','Off-peak starts','time')+input('offpeak_end','Off-peak ends','time'):''))+input('standing_charge','Daily standing charge (minor units)','number','min="0" step="0.01"'))
  +group('costs','Recorded costs and graph',entity('today_cost_entity','Today total cost (including standing charge if applicable)')+entity('yesterday_cost_entity','Yesterday total cost')+entity('week_cost_entity','Current week total cost')+entity('month_cost_entity','Current month total cost')+entity('year_cost_entity','Current year total cost')+entity('today_usage_cost_entity','Today electricity usage cost (excluding standing charge)')+entity('graph_entity','Recorded live cost/hour sensor')+select('graph_unit','Graph sensor currency units',[['minor','Minor currency per hour'],['major','Major currency per hour']]))
  +group('money','Payments, budget and solar',input('direct_debit','Direct debit amount (major currency)','number','min="0" step="0.01"')+entity('direct_debit_entity','Optional direct debit sensor (overrides amount)')+select('payment_day','Monthly payment day',[['','Not set'],...Array.from({length:31},(_,i)=>[i+1,String(i+1)])])+input('budget','Monthly budget (major currency)','number','min="0" step="0.01"')+entity('today_export_entity','Today export income')+entity('month_export_entity','Current month export income')+check('payment_net_export','Subtract export from payment comparison'))
  +group('sections','Visible sections',Object.entries(SECTIONS).map(([id,label])=>'<label>'+esc(label)+'<select data-section="'+id+'">'+[['collapsed','Collapsed'],['expanded','Expanded'],['hidden','Hidden']].map(([v,l])=>opt(v,l,c.sections[id])).join('')+'</select></label>').join(''));
- this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--primary-text-color)}details{border:1px solid var(--divider-color,#8885);border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:600;padding:12px}.picker{display:grid;gap:4px;min-width:0}.group{grid-template-columns:minmax(0,1fr);padding:4px 12px 12px;display:grid;gap:10px}label{display:grid;gap:4px;font-size:13px}input,select{display:block;width:100%;box-sizing:border-box;min-width:0;padding:9px;border:1px solid var(--divider-color,#8885);border-radius:6px;background:var(--card-background-color,var(--primary-background-color));color:var(--primary-text-color);font:inherit}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.note{font-size:12px;color:var(--secondary-text-color);padding:8px 0}</style><div class="note">Choose real sensors. Optional cost fields stay blank until configured.</div>'+groups;
+ this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--primary-text-color)}details{border:1px solid var(--divider-color,#8885);border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:600;padding:12px}.picker{display:grid;gap:4px;min-width:0}.group{grid-template-columns:minmax(0,1fr);padding:4px 12px 12px;display:grid;gap:10px}label{display:grid;gap:4px;font-size:13px}input,select{display:block;width:100%;box-sizing:border-box;min-width:0;padding:9px;border:1px solid var(--divider-color,#8885);border-radius:6px;background:var(--card-background-color,var(--primary-background-color));color:var(--primary-text-color);font:inherit}.entity-toggle,.entity-option,.entity-clear{font:inherit;color:var(--primary-text-color);background:var(--card-background-color,var(--primary-background-color));border:1px solid var(--divider-color,#8885);border-radius:6px;padding:9px;min-height:40px;text-align:left;cursor:pointer;overflow-wrap:anywhere}.entity-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}.entity-panel{display:grid;gap:6px}.entity-panel[hidden]{display:none}.entity-results{display:grid;gap:4px;max-height:240px;overflow:auto;overscroll-behavior:contain}.entity-option[aria-pressed="true"]{border-color:var(--primary-color);color:var(--primary-color)}.entity-option small{display:block;color:var(--secondary-text-color);font-size:11px}.entity-count{font-size:12px;color:var(--secondary-text-color)}.entity-toggle:focus-visible,.entity-option:focus-visible,.entity-clear:focus-visible{outline:2px solid var(--primary-color);outline-offset:-2px}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.note{font-size:12px;color:var(--secondary-text-color);padding:8px 0}</style><div class="note">Choose real sensors. Optional cost fields stay blank until configured.</div>'+groups;
  this.shadowRoot.querySelectorAll('.picker').forEach(box=>{
-  const search=box.querySelector('input'), selectEl=box.querySelector('select');
+  const key=box.dataset.entityKey, search=box.querySelector('input'), toggle=box.querySelector('.entity-toggle'),
+   panel=box.querySelector('.entity-panel'), selected=box.querySelector('.entity-selected'),
+   results=box.querySelector('.entity-results'), count=box.querySelector('.entity-count'), clear=box.querySelector('.entity-clear');
   const refresh=()=>{
-   const current=this._config[selectEl.dataset.key]||'';
-   const states=this._hass?.states||{};
-   const terms=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-   const rows=[];
+   const current=this._config[key]||'', states=this._hass?.states||{};
+   const currentName=states[current]?.attributes?.friendly_name;
+   selected.textContent=current?(currentName&&currentName!==current?currentName+' — '+current:current):'Not selected';
+   clear.disabled=!current;
+   if(panel.hidden)return;
+   const terms=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean), rows=[];
    for(const id of new Set([...Object.keys(states),...(current?[current]:[])])){
-    const state=states[id], a=state?.attributes||{}, unit=String(a.unit_of_measurement||'');
+    const state=states[id], a=state?.attributes||{}, unit=String(a.unit_of_measurement||'').trim();
     if(id!==current){
      if(!/^(sensor|input_number|number)\./.test(id))continue;
      if(box.dataset.kind==='power'&&a.device_class!=='power'&&!/^(w|kw|mw)$/i.test(unit))continue;
@@ -139,23 +143,57 @@ class EnergyEditor extends HTMLElement{
     const status=!state||state.state==='unavailable'?'Unavailable':state.state==='unknown'?'Unknown':'';
     const direction=a.is_export===true?'Export':a.is_export===false?'Import':'';
     const name=String(a.friendly_name||id);
-    const label=[status,direction,name,unit,name===id?'':id].filter(Boolean).join(' — ');
-    const haystack=label.toLowerCase();
-    if(id===current||terms.every(t=>haystack.includes(t)))rows.push({id,label,name,status});
+    const detail=[id,unit,status,direction].filter(Boolean).join(' — ');
+    if(id===current||terms.every(t=>(name+' '+detail).toLowerCase().includes(t)))rows.push({id,name,detail,status});
    }
-   rows.sort((a,b)=>Number(!!a.status)-Number(!!b.status)||a.name.localeCompare(b.name));
-   const count=rows.filter(r=>r.id!==current).length;
-   selectEl.innerHTML=opt('',current?'None (clear selection)':count?'Select an entity…':'No matches',current)+
-    rows.map(r=>opt(r.id,r.label,current)).join('');
-   selectEl.size=terms.length?Math.min(6,Math.max(2,rows.length+1)):1;
+   rows.sort((a,b)=>Number(b.id===current)-Number(a.id===current)||Number(!!a.status)-Number(!!b.status)||a.name.localeCompare(b.name));
+   const limit=60;
+   results.innerHTML=rows.slice(0,limit).map(r=>'<button type="button" class="entity-option" data-entity="'+esc(r.id)+'" aria-pressed="'+(r.id===current)+'">'+esc(r.name)+'<small>'+esc(r.detail)+'</small></button>').join('');
+   count.textContent=rows.length>limit?'Showing '+limit+' of '+rows.length+' entities. Search to narrow the list.':rows.length?rows.length+' matching '+(rows.length===1?'entity':'entities'):'No matching entities';
+  };
+  const close=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');search.value='';};
+  const choose=id=>{
+   close();
+   if(!this._applyChange(key,id))return;
+   if(key==='next_rate_entity')this._render();else{refresh();toggle.focus();}
   };
   box.refresh=refresh;
-  search.addEventListener('input',refresh);
-  search.addEventListener('focus',refresh);
-  selectEl.addEventListener('change',()=>{search.value='';selectEl.size=1;queueMicrotask(refresh);});
+  toggle.addEventListener('click',event=>{
+   event.stopPropagation();
+   if(!panel.hidden){close();return;}
+   this.shadowRoot.querySelectorAll('.picker').forEach(other=>{
+    if(other===box)return;
+    other.querySelector('.entity-panel').hidden=true;
+    other.querySelector('.entity-toggle').setAttribute('aria-expanded','false');
+    other.querySelector('input').value='';
+   });
+   panel.hidden=false;toggle.setAttribute('aria-expanded','true');refresh();search.focus();
+  });
+  search.addEventListener('input',event=>{event.stopPropagation();refresh();});
+  search.addEventListener('change',event=>event.stopPropagation());
+  search.addEventListener('keydown',event=>{
+   if(event.key==='Escape'){event.stopPropagation();close();toggle.focus();}
+   if(event.key==='Enter'){event.preventDefault();event.stopPropagation();const exact=Array.from(results.querySelectorAll('[data-entity]')).find(el=>el.dataset.entity===search.value.trim());if(exact)choose(exact.dataset.entity);}
+  });
+  results.addEventListener('click',event=>{const option=event.target.closest('button[data-entity]');if(option){event.stopPropagation();choose(option.dataset.entity);}});
+  clear.addEventListener('click',event=>{event.stopPropagation();choose('');});
   refresh();
  });
- this.shadowRoot.querySelectorAll('[data-key],[data-section]').forEach(el=>el.addEventListener('change',()=>{const key=el.dataset.key;let value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?undefined:Number(el.value)):el.value;const next={...this._config,sections:{...this._config.sections}};if(el.dataset.section)next.sections[el.dataset.section]=el.value;else if(value===undefined||value==='')delete next[key];else next[key]=value;this._config=merge(next);this._rawKey=JSON.stringify(next);this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:next},bubbles:true,composed:true}));if(['rate_mode','theme','supplier','next_rate_entity'].includes(key))this._render();}));
+ this.shadowRoot.querySelectorAll('[data-key],[data-section]').forEach(el=>el.addEventListener('change',event=>{
+  event.stopPropagation();
+  const key=el.dataset.key,value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?undefined:Number(el.value)):el.value;
+  if(!this._applyChange(key,value,el.dataset.section))return;
+  if(['rate_mode','theme','supplier'].includes(key))this._render();
+ }));
+ }
+ _applyChange(key,value,section){
+  const next={...this._config,sections:{...this._config.sections}};
+  if(section){if(next.sections[section]===value)return false;next.sections[section]=value;}
+  else if(value===undefined||value===''){if(!(key in next))return false;delete next[key];}
+  else{if(next[key]===value)return false;next[key]=value;}
+  this._config=merge(next);this._rawKey=JSON.stringify(next);
+  this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:next},bubbles:true,composed:true}));
+  return true;
  }
 }
 if(!customElements.get(TAG))customElements.define(TAG,EnergyCard);
@@ -163,3 +201,4 @@ if(!customElements.get(TAG+'-editor'))customElements.define(TAG+'-editor',Energy
 window.customCards=window.customCards||[];
 if(!window.customCards.some(x=>x.type===TAG))window.customCards.push({type:TAG,name:'Live Home Energy Cost',description:'Live cost gauge, tariff, payment overview and configurable energy sections',preview:true});
 })();
+
