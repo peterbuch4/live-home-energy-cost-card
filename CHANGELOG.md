@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 — Entity selector reliability
+
+- Added explicit **Apply exact entity ID** for every sensor field, plus keyboard entry and exact-match prioritisation.
+- Display the loaded editor version and selected sensor's entity ID, unit and availability.
+- Added regression coverage for all 14 entity fields, selection persistence, replacement and clearing.
+- Existing YAML and cost calculations are unchanged.
+
 ## 1.1.1 — Visual editor entity selection fix
 
 - Reworked entity fields into searchable, clickable lists that apply the chosen entity directly.

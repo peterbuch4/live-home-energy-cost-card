@@ -33,7 +33,7 @@ The screenshots use illustrative data and are not official supplier tariffs. Int
 
 Click an entity field to open its searchable list. Type part of a name or entity ID, then click the matching result to apply it. Results update as you type. The list shows up to 60 matches; search to narrow it further. Try `next_rate` or combine words such as `import next rate`. Your current selection stays visible until you choose a replacement or clear it.
 
-For a tariff countdown, choose the next **import** rate for the same meter as your current rate. The editor labels import and export when the sensor provides that information. Unknown and unavailable sensors appear after available ones (except the current selection). Use **Clear selection** to remove an optional entity.
+For a tariff countdown, choose the next **import** rate for the same meter as your current rate. The editor labels import and export when the sensor provides that information. Unknown and unavailable sensors appear after available ones (except the current selection). Use **Clear selection** to remove an optional entity. If you know the exact entity ID, paste it into the search field and click **Apply exact entity ID** (or press Enter). The editor displays its loaded version above the settings; if you still see the old native dropdown after updating, refresh Home Assistant and check for duplicate or outdated JavaScript resources.
 
 ## Install from Marketplace
 
@@ -74,6 +74,10 @@ For historical totals, select compatible monetary sensors that report the actual
 For automatic tariff mode, specify the current rate sensor's units (major or minor currency units per kWh). A next-rate sensor can optionally provide its future start using a time-zone-aware ISO timestamp attribute (default `start`) or a separate timestamp sensor.
 
 The monthly payment forecast uses a simple calendar-month daily average. It compares electricity-only payment with electricity costs and does not represent the supplier account balance. Solar export income can optionally be included in the payment comparison.
+
+## Regression tests
+
+Run `node tests/entity-picker.cjs` to exercise all 14 sensor fields, including selection, replacement, clearing, exact-ID entry and configuration persistence with mocked Home Assistant state. For browser testing, install Playwright and Chromium, then run `node tests/entity-picker-browser.cjs`.
 
 ## Development status
 

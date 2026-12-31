@@ -1,7 +1,8 @@
-/* Live Home Energy Cost Card - version 1.1.1 */
+/* Live Home Energy Cost Card - version 1.1.2 */
 (() => {
 'use strict';
 const TAG='live-home-energy-cost-card';
+const VERSION='1.1.2';
 const THEMES={'Octopus Energy':['#fa72c0','#30152e'],'E.ON Next':['#ff656c','#39191e'],'EDF Energy':['#ffa63f','#372619'],'British Gas':['#56baff','#142b46'],'OVO Energy':['#70df85','#143524'],'ScottishPower':['#b6df5b','#26351a'],'Other / International':['#28e5ce','#092e32']};
 const PRESETS={teal:{label:'Signature teal',colors:THEMES['Other / International']},pink:{label:'Pink',colors:THEMES['Octopus Energy']},red:{label:'Red',colors:THEMES['E.ON Next']},orange:{label:'Orange',colors:THEMES['EDF Energy']},blue:{label:'Blue',colors:THEMES['British Gas']},green:{label:'Green',colors:THEMES['OVO Energy']},lime:{label:'Lime green',colors:THEMES['ScottishPower']}};
 const SECTIONS={history:'Weekly & annual costs',payment:'Monthly payment overview',graph:"Today's running cost",breakdown:'Cost breakdown',budget:'Monthly budget',tariff:'Tariff countdown',solar:'Solar & export'};
@@ -114,7 +115,7 @@ class EnergyEditor extends HTMLElement{
   '<div class="picker" data-kind="'+kind+'" data-entity-key="'+key+'"><label id="label-'+key+'">'+esc(label)+'</label>'+
   '<button type="button" class="entity-toggle" aria-labelledby="label-'+key+' selected-'+key+'" aria-expanded="false" aria-controls="panel-'+key+'"><span id="selected-'+key+'" class="entity-selected"></span><span aria-hidden="true">▾</span></button>'+
   '<div class="entity-panel" id="panel-'+key+'" hidden><input type="search" aria-label="Search '+esc(label)+'" placeholder="Search by name or entity ID" autocomplete="off" spellcheck="false">'+
-  '<div class="entity-results" role="group" aria-label="Matching entities"></div><div class="entity-count" aria-live="polite"></div>'+
+  '<button type="button" class="entity-apply" disabled>Apply exact entity ID</button><div class="entity-results" role="group" aria-label="Matching entities"></div><div class="entity-count" aria-live="polite"></div>'+
   '<button type="button" class="entity-clear">Clear selection</button></div></div>';
  const group=(id,title,body)=>'<details data-group="'+id+'" '+(open.has(id)||(initial&&id==='basics')?'open':'')+'><summary>'+esc(title)+'</summary><div class="group">'+body+'</div></details>';
  const groups=group('basics','Live power and appearance',input('title','Card title')+select('supplier','Energy supplier',Object.keys(THEMES).map(s=>[s,s]))+(c.supplier==='Other / International'?input('custom_supplier_name','Custom supplier name','text','maxlength="80" placeholder="e.g. Aussie Power Inc"'):'')+select('theme','Colour theme',[['supplier','Automatic supplier colours'],...Object.entries(PRESETS).map(([key,preset])=>[key,preset.label]),['custom','Custom colours']])+(c.theme==='custom'?input('accent','Accent (hex)','color')+input('background','Background (hex)','color'):'')+select('currency','Currency',['GBP','EUR','USD','AUD','CAD','NZD'].map(x=>[x,x]))+entity('power_entity','Live electricity power sensor','power')+select('power_unit','Power unit',[['auto','Detect sensor unit'],['w','Watts'],['kw','Kilowatts'],['mw','Megawatts']])+select('power_direction','Grid import sign',[['positive','Positive values = import'],['negative','Negative values = import']])+input('gauge_max','Gauge maximum (minor units/hr)','number','min="1" step="1"')+check('traffic_colors','Traffic-light gauge colours')+check('show_supplier','Show supplier')+check('show_summary','Show today / yesterday / month')+check('remember_sections','Remember expanded sections after refresh'))
@@ -122,18 +123,21 @@ class EnergyEditor extends HTMLElement{
  +group('costs','Recorded costs and graph',entity('today_cost_entity','Today total cost (including standing charge if applicable)')+entity('yesterday_cost_entity','Yesterday total cost')+entity('week_cost_entity','Current week total cost')+entity('month_cost_entity','Current month total cost')+entity('year_cost_entity','Current year total cost')+entity('today_usage_cost_entity','Today electricity usage cost (excluding standing charge)')+entity('graph_entity','Recorded live cost/hour sensor')+select('graph_unit','Graph sensor currency units',[['minor','Minor currency per hour'],['major','Major currency per hour']]))
  +group('money','Payments, budget and solar',input('direct_debit','Direct debit amount (major currency)','number','min="0" step="0.01"')+entity('direct_debit_entity','Optional direct debit sensor (overrides amount)')+select('payment_day','Monthly payment day',[['','Not set'],...Array.from({length:31},(_,i)=>[i+1,String(i+1)])])+input('budget','Monthly budget (major currency)','number','min="0" step="0.01"')+entity('today_export_entity','Today export income')+entity('month_export_entity','Current month export income')+check('payment_net_export','Subtract export from payment comparison'))
  +group('sections','Visible sections',Object.entries(SECTIONS).map(([id,label])=>'<label>'+esc(label)+'<select data-section="'+id+'">'+[['collapsed','Collapsed'],['expanded','Expanded'],['hidden','Hidden']].map(([v,l])=>opt(v,l,c.sections[id])).join('')+'</select></label>').join(''));
- this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--primary-text-color)}details{border:1px solid var(--divider-color,#8885);border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:600;padding:12px}.picker{display:grid;gap:4px;min-width:0}.group{grid-template-columns:minmax(0,1fr);padding:4px 12px 12px;display:grid;gap:10px}label{display:grid;gap:4px;font-size:13px}input,select{display:block;width:100%;box-sizing:border-box;min-width:0;padding:9px;border:1px solid var(--divider-color,#8885);border-radius:6px;background:var(--card-background-color,var(--primary-background-color));color:var(--primary-text-color);font:inherit}.entity-toggle,.entity-option,.entity-clear{font:inherit;color:var(--primary-text-color);background:var(--card-background-color,var(--primary-background-color));border:1px solid var(--divider-color,#8885);border-radius:6px;padding:9px;min-height:40px;text-align:left;cursor:pointer;overflow-wrap:anywhere}.entity-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}.entity-panel{display:grid;gap:6px}.entity-panel[hidden]{display:none}.entity-results{display:grid;gap:4px;max-height:240px;overflow:auto;overscroll-behavior:contain}.entity-option[aria-pressed="true"]{border-color:var(--primary-color);color:var(--primary-color)}.entity-option small{display:block;color:var(--secondary-text-color);font-size:11px}.entity-count{font-size:12px;color:var(--secondary-text-color)}.entity-toggle:focus-visible,.entity-option:focus-visible,.entity-clear:focus-visible{outline:2px solid var(--primary-color);outline-offset:-2px}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.note{font-size:12px;color:var(--secondary-text-color);padding:8px 0}</style><div class="note">Choose real sensors. Optional cost fields stay blank until configured.</div>'+groups;
+ this.shadowRoot.innerHTML='<style>:host{display:block;color:var(--primary-text-color)}details{border:1px solid var(--divider-color,#8885);border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:600;padding:12px}.picker{display:grid;gap:4px;min-width:0}.group{grid-template-columns:minmax(0,1fr);padding:4px 12px 12px;display:grid;gap:10px}label{display:grid;gap:4px;font-size:13px}input,select{display:block;width:100%;box-sizing:border-box;min-width:0;padding:9px;border:1px solid var(--divider-color,#8885);border-radius:6px;background:var(--card-background-color,var(--primary-background-color));color:var(--primary-text-color);font:inherit}.entity-toggle,.entity-option,.entity-clear,.entity-apply{font:inherit;color:var(--primary-text-color);background:var(--card-background-color,var(--primary-background-color));border:1px solid var(--divider-color,#8885);border-radius:6px;padding:9px;min-height:40px;text-align:left;cursor:pointer;overflow-wrap:anywhere}.entity-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}.entity-panel{display:grid;gap:6px}.entity-panel[hidden]{display:none}.entity-results{display:grid;gap:4px;max-height:240px;overflow:auto;overscroll-behavior:contain}.entity-option[aria-pressed="true"]{border-color:var(--primary-color);color:var(--primary-color)}.entity-option small{display:block;color:var(--secondary-text-color);font-size:11px}.entity-count{font-size:12px;color:var(--secondary-text-color)}.entity-toggle:focus-visible,.entity-option:focus-visible,.entity-clear:focus-visible{outline:2px solid var(--primary-color);outline-offset:-2px}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.note{font-size:12px;color:var(--secondary-text-color);padding:8px 0}</style><div class="note">Live Home Energy Cost v'+VERSION+' · Choose real sensors. Optional cost fields stay blank until configured.</div>'+groups;
  this.shadowRoot.querySelectorAll('.picker').forEach(box=>{
   const key=box.dataset.entityKey, search=box.querySelector('input'), toggle=box.querySelector('.entity-toggle'),
    panel=box.querySelector('.entity-panel'), selected=box.querySelector('.entity-selected'),
    results=box.querySelector('.entity-results'), count=box.querySelector('.entity-count'), clear=box.querySelector('.entity-clear');
+  const apply=box.querySelector('.entity-apply');
+  const exactID=()=>{const query=search.value.trim().toLowerCase();return Object.keys(this._hass?.states||{}).find(id=>id.toLowerCase()===query&&/^(sensor|input_number|number)\./.test(id)&&(box.dataset.kind!=='power'||this._hass.states[id]?.attributes?.device_class==='power'||/^(w|kw|mw)$/i.test(String(this._hass.states[id]?.attributes?.unit_of_measurement||'').trim())));};
   const refresh=()=>{
    const current=this._config[key]||'', states=this._hass?.states||{};
-   const currentName=states[current]?.attributes?.friendly_name;
-   selected.textContent=current?(currentName&&currentName!==current?currentName+' — '+current:current):'Not selected';
+   const currentState=states[current], currentName=currentState?.attributes?.friendly_name;
+   selected.textContent=current?[currentName&&currentName!==current?currentName:null,current,currentState?.attributes?.unit_of_measurement,!currentState||currentState.state==='unavailable'?'Unavailable':currentState.state==='unknown'?'Unknown':null].filter(Boolean).join(' — '):'Not selected';
    clear.disabled=!current;
    if(panel.hidden)return;
-   const terms=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean), rows=[];
+   apply.disabled=!exactID();
+   const query=search.value.trim().toLowerCase(), terms=query.split(/\s+/).filter(Boolean), rows=[];
    for(const id of new Set([...Object.keys(states),...(current?[current]:[])])){
     const state=states[id], a=state?.attributes||{}, unit=String(a.unit_of_measurement||'').trim();
     if(id!==current){
@@ -146,12 +150,12 @@ class EnergyEditor extends HTMLElement{
     const detail=[id,unit,status,direction].filter(Boolean).join(' — ');
     if(id===current||terms.every(t=>(name+' '+detail).toLowerCase().includes(t)))rows.push({id,name,detail,status});
    }
-   rows.sort((a,b)=>Number(b.id===current)-Number(a.id===current)||Number(!!a.status)-Number(!!b.status)||a.name.localeCompare(b.name));
+   rows.sort((a,b)=>Number(b.id.toLowerCase()===query)-Number(a.id.toLowerCase()===query)||Number(b.id===current)-Number(a.id===current)||Number(!!a.status)-Number(!!b.status)||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
    const limit=60;
    results.innerHTML=rows.slice(0,limit).map(r=>'<button type="button" class="entity-option" data-entity="'+esc(r.id)+'" aria-pressed="'+(r.id===current)+'">'+esc(r.name)+'<small>'+esc(r.detail)+'</small></button>').join('');
    count.textContent=rows.length>limit?'Showing '+limit+' of '+rows.length+' entities. Search to narrow the list.':rows.length?rows.length+' matching '+(rows.length===1?'entity':'entities'):'No matching entities';
   };
-  const close=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');search.value='';};
+  const close=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');search.value='';apply.disabled=true;};
   const choose=id=>{
    close();
    if(!this._applyChange(key,id))return;
@@ -173,9 +177,10 @@ class EnergyEditor extends HTMLElement{
   search.addEventListener('change',event=>event.stopPropagation());
   search.addEventListener('keydown',event=>{
    if(event.key==='Escape'){event.stopPropagation();close();toggle.focus();}
-   if(event.key==='Enter'){event.preventDefault();event.stopPropagation();const exact=Array.from(results.querySelectorAll('[data-entity]')).find(el=>el.dataset.entity===search.value.trim());if(exact)choose(exact.dataset.entity);}
+   if(event.key==='Enter'){event.preventDefault();event.stopPropagation();const id=exactID();if(id)choose(id);}
   });
-  results.addEventListener('click',event=>{const option=event.target.closest('button[data-entity]');if(option){event.stopPropagation();choose(option.dataset.entity);}});
+  apply.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const id=exactID();if(id)choose(id);});
+  results.addEventListener('click',event=>{const option=event.target.closest('button[data-entity]');if(option){event.preventDefault();event.stopPropagation();choose(option.dataset.entity);}});
   clear.addEventListener('click',event=>{event.stopPropagation();choose('');});
   refresh();
  });
@@ -201,4 +206,5 @@ if(!customElements.get(TAG+'-editor'))customElements.define(TAG+'-editor',Energy
 window.customCards=window.customCards||[];
 if(!window.customCards.some(x=>x.type===TAG))window.customCards.push({type:TAG,name:'Live Home Energy Cost',description:'Live cost gauge, tariff, payment overview and configurable energy sections',preview:true});
 })();
+
 
