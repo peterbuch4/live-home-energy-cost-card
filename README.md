@@ -6,6 +6,16 @@ A supplier-independent Home Assistant dashboard card for monitoring the cost of 
 
 [Buy Me a Coffee](https://buymeacoffee.com/peterbuch4)
 
+## Choose your setup
+
+Choose **Quick Setup** for a compact gauge, cost totals and an optional monthly payment overview. **Advanced Setup** gives you the full dashboard, including history, budget, tariff countdown and solar export.
+
+New cards added through the visual picker start in Quick Setup. Existing dashboards keep their full layout without YAML changes. Switching modes preserves your sensor selections and advanced settings. Save the card to remember your choice.
+
+Select a power sensor and tariff. Add cost sensors for today, yesterday and this month. Enter a monthly Direct Debit for the payment comparison. The projection uses the current calendar month’s daily average.
+
+For YAML, set `setup_mode: quick` or `setup_mode: advanced`. Omitting this setting keeps the full layout.
+
 ## Screenshots
 
 ![Octopus Energy, British Gas and EDF Energy themes](screenshots-uk-suppliers.jpg)

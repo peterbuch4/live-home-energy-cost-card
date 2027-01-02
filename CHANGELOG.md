@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 — Quick and Advanced Setup
+
+Choose **Quick Setup** for a compact gauge, cost totals and an optional monthly payment overview. **Advanced Setup** gives you the full dashboard, including history, budget, tariff countdown and solar export.
+
+New cards added through the visual picker start in Quick Setup. Existing dashboards keep their full layout without YAML changes. Switching modes preserves your sensor selections and advanced settings. Save the card to remember your choice.
+
 ## 1.1.2 — Entity selector reliability
 
 - Added explicit **Apply exact entity ID** for every sensor field, plus keyboard entry and exact-match prioritisation.
